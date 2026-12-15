@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Writeups — Catatan CTF & Security</title>
+  <meta name="description" content="Kumpulan writeup CTF dan security: web, pwn, crypto, forensics, reverse engineering." />
+  <meta property="og:title" content="Writeups — Catatan CTF & Security" />
+  <meta property="og:description" content="Kumpulan writeup CTF dan security yang ditulis ringkas dan mudah diikuti." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2f;
+      --surface-2: #18223d;
+      --text: #e8eefc;
+      --muted: #9aa8c7;
+      --accent: #6ea8fe;
+      --accent-2: #8b5cf6;
+      --border: rgba(255, 255, 255, 0.1);
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="light"] {
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --surface-2: #eef3fb;
+      --text: #111827;
+      --muted: #5b6478;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --border: rgba(17, 24, 39, 0.1);
+      --shadow: 0 16px 40px rgba(17, 24, 39, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .hero {
+      padding: 72px 0 40px;
+      text-align: left;
+    }
+    .hero .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2.2rem, 5.5vw, 3.6rem);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      max-width: 720px;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p {
+      margin: 0 0 24px;
+      max-width: 620px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn-primary {
+      border-color: transparent;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      padding: 26px 0 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .stats b { color: var(--text); font-size: 1.4rem; display: block; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 36px 0 18px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 22px;
+    }
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: min(100%, 320px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+    .search input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+    }
+    .search input::placeholder { color: var(--muted); }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: 0.2s ease;
+    }
+    .filter-btn:hover,
+    .filter-btn.active {
+      color: white;
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      min-height: 230px;
+    }
+    .card:hover,
+    .card:focus-visible {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+      box-shadow: var(--shadow);
+      outline: none;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .badge,
+    .difficulty {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 999px;
+    }
+    .badge {
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 15%, transparent);
+    }
+    .difficulty {
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+    .card p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      flex: 1;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .tag {
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+    }
+
+    .about {
+      margin: 56px 0;
+      padding: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+    .about h2 { margin: 0 0 10px; font-size: 1.4rem; }
+    .about p { margin: 0 0 8px; color: var(--muted); }
+
+    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.65);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+    .modal {
+      width: min(840px, 100%);
+      max-height: 88vh;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.35rem; line-height: 1.25; }
+    .close {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 18px;
+      flex: 0 0 auto;
+    }
+    .modal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .modal-content p,
+    .modal-content li { color: var(--muted); }
+    .modal-content h3 { margin-top: 22px; margin-bottom: 8px; }
+    .modal-content pre {
+      background: #0a0f1c;
+      color: #dbeafe;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 14px;
+      overflow: auto;
+      font-size: 13px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 30px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .footer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-grid a { color: var(--muted); text-decoration: none; margin-right: 14px; }
+    .footer-grid a:hover { color: var(--text); }
+
+    @media (max-width: 640px) {
+      .hero { padding-top: 40px; }
+      .nav-links { display: none; }
+      .controls { align-items: stretch; }
+      .search { min-width: 100%; }
+      .modal { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#writeups">Writeups</a>
+        <a href="#about">Tentang</a>
+        <a href="#kontak">Kontak</a>
+      </nav>
+      <button id="themeBtn" class="theme-btn" type="button" aria-label="Ganti tema">☀️ Terang</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero container">
+      <span class="eyebrow">CTF &amp; Security Writeups</span>
+      <h1>Belajar security lewat <span>writeup yang jelas</span>.</h1>
+      <p>Catatan terbuka berisi langkah penyelesaian challenge CTF dan riset keamanan. Ditulis ringkas, jujur, dan bisa diikuti siapa saja.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#writeups">Lihat Writeups</a>
+        <a class="btn" href="#about">Tentang Halaman Ini</a>
+      </div>
+
+      <div class="stats" aria-label="Statistik halaman">
+        <div><b id="statTotal">0</b>Writeup</div>
+        <div><b>5</b>Kategori</div>
+        <div><b>100%</b>Gratis &amp; terbuka</div>
+      </div>
+    </section>
+
+    <section id="writeups" class="container">
+      <div class="section-head">
+        <h2>Semua Writeup</h2>
+      </div>
+
+      <div class="controls">
+        <label class="search">
+          <span aria-hidden="true">🔎</span>
+          <input id="searchInput" type="search" placeholder="Cari judul, tag, atau kategori..." aria-label="Cari writeup" />
+        </label>
+
+        <div id="filters" class="filters" role="group" aria-label="Filter kategori">
+          <button class="filter-btn active" data-category="Semua" aria-pressed="true">Semua</button>
+          <button class="filter-btn" data-category="Web" aria-pressed="false">Web</button>
+          <button class="filter-btn" data-category="Pwn" aria-pressed="false">Pwn</button>
+          <button class="filter-btn" data-category="Crypto" aria-pressed="false">Crypto</button>
+          <button class="filter-btn" data-category="Forensics" aria-pressed="false">Forensics</button>
+          <button class="filter-btn" data-category="Reverse" aria-pressed="false">Reverse</button>
+        </div>
+      </div>
+
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty hidden">
+        Tidak ada writeup yang cocok dengan pencarian atau filter tersebut.
+      </div>
+    </section>
+
+    <section id="about" class="container about">
+      <h2>Tentang halaman ini</h2>
+      <p>Halaman ini adalah kumpulan catatan belajar security yang dibagikan terbuka untuk umum. Semua writeup berasal dari pengalaman pribadi mengerjakan challenge CTF dan riset kecil-kecilan.</p>
+      <p>Tujuannya sederhana: membantu pemula memahami langkah demi langkah, tanpa jargon berlebihan.</p>
+    </section>
+  </main>
+
+  <footer id="kontak">
+    <div class="container footer-grid">
+      <div>© 2025 Writeups. Ditulis untuk belajar.</div>
+      <div>
+        <a href="#writeups">Writeups</a>
+        <a href="#about">Tentang</a>
+        <a href="mailto:hello@example.com">Kontak</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle"></h2>
+        <button id="closeModal" class="close" type="button" aria-label="Tutup">×</button>
+      </div>
+      <div id="modalContent" class="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    const writeups = [
+      {
+        id: "web-1",
+        title: "SQL Injection di Login Form",
+        category: "Web",
+        difficulty: "Easy",
+        date: "12 Mei 2025",
+        readTime: "6 menit",
+        tags: ["SQLi", "Burp Suite", "Auth Bypass"],
+        excerpt: "Bypass autentikasi menggunakan payload SQL Injection sederhana dan analisis query di balik form login.",
+        content: `
+          <p>Writeup ini membahas langkah menemukan dan mengeksploitasi SQL Injection pada form login.</p>
+          <h3>Langkah</h3>
+          <ol>
+            <li>Identifikasi parameter yang dikirim ke server.</li>
+            <li>Coba payload sederhana untuk melihat respons error.</li>
+            <li>Gunakan payload bypass autentikasi.</li>
+          </ol>
+          <pre><code>admin' -- -</code></pre>
+          <p>Payload tersebut membuat bagian password dikomentari sehingga query hanya memeriksa username.</p>
+        `
+      },
+      {
+        id: "pwn-1",
+        title: "Buffer Overflow Basic",
+        category: "Pwn",
+        difficulty: "Medium",
+        date: "3 Mei 2025",
+        readTime: "9 menit",
+        tags: ["Buffer Overflow", "GDB", "pwntools"],
+        excerpt: "Menentukan offset, mengontrol return address, dan memanggil fungsi win menggunakan ROP sederhana.",
+        content: `
+          <p>Target binary memiliki fungsi <code>win()</code> yang tidak dipanggil secara normal.</p>
+          <h3>Menentukan offset</h3>
+          <pre><code>python3 -c "print('A'*64)" | ./chall</code></pre>
+          <p>Gunakan pattern untuk mencari offset tepat sebelum return address.</p>
+          <h3>Eksploitasi</h3>
+          <pre><code>from pwn import *
+payload = b'A' * 72 + p64(win)
+p.sendline(payload)</code></pre>
+        `
+      },
+      {
+        id: "crypto-1",
+        title: "RSA Weak Key",
+        category: "Crypto",
+        difficulty: "Medium",
+        date: "28 April 2025",
+        readTime: "7 menit",
+        tags: ["RSA", "Factorization", "Python"],
+        excerpt: "Faktorisasi modulus RSA yang lemah menggunakan Fermat factorization dan dekripsi ciphertext.",
+        content: `
+          <p>Diberikan <code>n</code>, <code>e</code>, dan <code>c</code>. Nilai <code>p</code> dan <code>q</code> sangat berdekatan sehingga Fermat factorization bekerja.</p>
+          <h3>Dekripsi</h3>
+          <pre><code>phi = (p - 1) * (q - 1)
+d = pow(e, -1, phi)
+m = pow(c, d, n)
+print(bytes.fromhex(hex(m)[2:]))</code></pre>
+        `
+      },
+      {
+        id: "forensics-1",
+        title: "Analisis PCAP Sederhana",
+        category: "Forensics",
+        difficulty: "Easy",
+        date: "20 April 2025",
+        readTime: "5 menit",
+        tags: ["Wireshark", "PCAP", "HTTP"],
+        excerpt: "Mencari flag yang disembunyikan di dalam traffic HTTP menggunakan filter Wireshark.",
+        content: `
+          <p>Buka file PCAP di Wireshark, lalu filter traffic HTTP.</p>
+          <h3>Filter</h3>
+          <pre><code>http.request</code></pre>
+          <p>Ikuti stream HTTP yang mencurigakan, lalu cari parameter atau body yang berisi flag.</p>
+        `
+      },
+      {
+        id: "reverse-1",
+        title: "Crackme Password Checker",
+        category: "Reverse",
+        difficulty: "Hard",
+        date: "15 April 2025",
+        readTime: "11 menit",
+        tags: ["Ghidra", "Assembly", "Crackme"],
+        excerpt: "Menganalisis fungsi pengecekan password menggunakan Ghidra dan menyusun input yang benar.",
+        content: `
+          <p>Buka binary di Ghidra, cari string referensi seperti "Wrong password", lalu lihat fungsi yang memanggilnya.</p>
+          <h3>Logika</h3>
+          <p>Program membandingkan input dengan hasil transformasi karakter. Rekonstruksi transformasi tersebut untuk mendapatkan input yang valid.</p>
+          <pre><code>for i in range(len(input)):
+    check[i] = input[i] ^ 0x42</code></pre>
+        `
+      }
+    ];
+
+    const grid = document.getElementById("grid");
+    const empty = document.getElementById("empty");
+    const searchInput = document.getElementById("searchInput");
+    const filters = document.getElementById("filters");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalContent = document.getElementById("modalContent");
+    const closeModal = document.getElementById("closeModal");
+    const themeBtn = document.getElementById("themeBtn");
+    const statTotal = document.getElementById("statTotal");
+
+    let activeCategory = "Semua";
+    let searchQuery = "";
+
+    function cardHTML(w) {
+      return `
+        <article class="card" data-id="${w.id}" tabindex="0" role="button" aria-label="Buka writeup ${w.title}">
+          <div class="card-top">
+            <span class="badge">${w.category}</span>
+            <span class="difficulty">${w.difficulty}</span>
+          </div>
+          <h3>${w.title}</h3>
+          <p>${w.excerpt}</p>
+          <div class="tags">
+            ${w.tags.map(tag => `<span class="tag">#${tag}</span>`).join("")}
+          </div>
+          <div class="meta">
+            <span>${w.date}</span>
+            <span>${w.readTime}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function render() {
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = writeups.filter((w) => {
+        const matchCategory = activeCategory === "Semua" || w.category === activeCategory;
+        const haystack = [w.title, w.excerpt, w.category, ...w.tags].join(" ").toLowerCase();
+        const matchSearch = !q || haystack.includes(q);
+        return matchCategory && matchSearch;
+      });
+
+      grid.innerHTML = filtered.map(cardHTML).join("");
+      empty.classList.toggle("hidden", filtered.length > 0);
+    }
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    filters.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      activeCategory = btn.dataset.category;
+      document.querySelectorAll(".filter-btn").forEach((b) => {
+        const isActive = b === btn;
+        b.classList.toggle("active", isActive);
+        b.setAttribute("aria-pressed", String(isActive));
+      });
+      render();
+    });
+
+    grid.addEventListener("click", (e) => {
+      const card = e.target.closest(".card");
+      if (card) openModal(card.dataset.id);
+    });
+    grid.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const card = e.target.closest(".card");
+      if (!card) return;
+      e.preventDefault();
+      openModal(card.dataset.id);
+    });
+
+    function openModal(id) {
+      const w = writeups.find((item) => item.id === id);
+      if (!w) return;
+      modalTitle.textContent = w.title;
+      modalContent.innerHTML = `
+        <div class="modal-meta">
+          <span>${w.category}</span><span>•</span>
+          <span>${w.difficulty}</span><span>•</span>
+          <span>${w.date}</span><span>•</span>
+          <span>${w.readTime}</span>
+        </div>
+        ${w.content}
+      `;
+      modalBackdrop.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+      closeModal.focus();
+    }
+    function closeModalFn() {
+      modalBackdrop.classList.add("hidden");
+      document.body.style.overflow = "";
+    }
+    closeModal.addEventListener("click", closeModalFn);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModalFn();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modalBackdrop.classList.contains("hidden")) {
+        closeModalFn();
+      }
+    });
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem("writeups-theme", theme);
+      themeBtn.textContent = theme === "dark" ? "☀️ Terang" : "🌙 Gelap";
+    }
+    const savedTheme = localStorage.getItem("writeups-theme");
+    const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+    setTheme(savedTheme || (prefersLight ? "light" : "dark"));
+    themeBtn.addEventListener("click", () => {
+      const current = document.documentElement.dataset.theme;
+      setTheme(current === "dark" ? "light" : "dark");
+    });
+
+    statTotal.textContent = writeups.length;
+    render();
+  </script>
+</body>
+</html>
